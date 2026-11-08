@@ -1,3 +1,4 @@
+
 # herdr-nav-with-preview
 
 A [herdr](https://herdr.dev) plugin that adds a tmux `Ctrl+b w` style navigator
@@ -14,8 +15,7 @@ leaves nothing behind when it closes.
 ## demo
 https://github.com/user-attachments/assets/8452b37e-ca67-4693-be4f-cee3e05c584d
 
-
-
+<img width="1909" height="1021" alt="Screenshot 2026-11-08 at 11 05 44" src="https://github.com/user-attachments/assets/572074eb-26ed-4362-a6a2-8059c425d056" />
 ## Features
 
 - Collapsible `workspace > tab > pane` tree. Workspaces with similar names (`api`, `api-2`, `api (main)`) are grouped together, groups sorted by name. Per-kind icons and agent status:
