@@ -1,3 +1,4 @@
+mod agent_model;
 mod dirs;
 mod herdr_client;
 mod poller;

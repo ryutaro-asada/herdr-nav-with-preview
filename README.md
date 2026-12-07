@@ -23,6 +23,7 @@ https://github.com/user-attachments/assets/8452b37e-ca67-4693-be4f-cee3e05c584d
   shows when collapsed), and the tree title sums up activity across all panes.
 - Agent pane rows get a status chip: `working` (yellow), `waiting` (red — the
   agent needs your input), `complete` (cyan — finished, not yet viewed), `idle`.
+- Agent pane rows show the model after the agent name (e.g. `claude opus-5-5`): Claude from its session transcript, kiro from its session file, other agents from a `--model` / `-m` launch flag.
 - The tree (statuses, added/closed panes) refreshes every 2 seconds in the
   background while the navigator is open.
 - Incremental search (`/`) to filter the tree by name, agent, or id.

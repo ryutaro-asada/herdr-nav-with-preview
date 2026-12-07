@@ -16,6 +16,9 @@ pub struct PaneNode {
     pub agent: Option<String>,
     pub agent_status: Option<String>,
     pub cwd: Option<String>,
+    pub agent_session_id: Option<String>,
+    /// Model the agent runs, resolved after build; `None` when unknown.
+    pub model: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,6 +132,11 @@ impl Tree {
                                 agent: p.agent.clone(),
                                 agent_status: p.agent_status.clone(),
                                 cwd: p.cwd.clone(),
+                                agent_session_id: p
+                                    .agent_session
+                                    .as_ref()
+                                    .and_then(|s| s.value.clone()),
+                                model: None,
                             })
                             .collect();
                         TabNode {
@@ -180,6 +188,7 @@ impl Tree {
             crate::herdr_client::own_pane_id().as_deref(),
         );
         tree.resolve_branches();
+        tree.resolve_models();
         Ok(tree)
     }
 
@@ -196,6 +205,36 @@ impl Tree {
     fn resolve_branches(&mut self) {
         for w in &mut self.workspaces {
             w.branch = w.cwd.as_deref().and_then(crate::herdr_client::git_branch);
+        }
+    }
+
+    /// Resolve each agent pane's model. Claude panes read their transcript by
+    /// session id; other agents need one `process-info` call for their argv.
+    fn resolve_models(&mut self) {
+        use crate::agent_model;
+        for p in self
+            .workspaces
+            .iter_mut()
+            .flat_map(|w| &mut w.tabs)
+            .flat_map(|t| &mut t.panes)
+        {
+            p.model = match p.agent.as_deref() {
+                None => None,
+                Some("claude") => p
+                    .agent_session_id
+                    .as_deref()
+                    .and_then(|id| agent_model::claude_model(id, p.cwd.as_deref())),
+                Some(agent) => {
+                    let pick: fn(&[String]) -> Option<String> = if agent == "kiro" {
+                        agent_model::kiro_model
+                    } else {
+                        agent_model::model_from_argv
+                    };
+                    crate::herdr_client::pane_foreground_argv(&p.pane_id)
+                        .iter()
+                        .find_map(|argv| pick(argv))
+                }
+            };
         }
     }
 
@@ -279,6 +318,7 @@ mod tests {
             agent_status: None,
             focused: false,
             cwd: None,
+            agent_session: None,
         }
     }
 
