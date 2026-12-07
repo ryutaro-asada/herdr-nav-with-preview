@@ -44,6 +44,46 @@ pub fn git_branch(cwd: &str) -> Option<String> {
     }
 }
 
+/// argv of each foreground process in a pane, from `herdr pane process-info`.
+/// Empty when the call fails.
+pub fn pane_foreground_argv(pane_id: &str) -> Vec<Vec<String>> {
+    let output = match Command::new(herdr_bin())
+        .args(["pane", "process-info", "--pane", pane_id])
+        .output()
+    {
+        Ok(o) if o.status.success() => o,
+        _ => return Vec::new(),
+    };
+    parse_foreground_argv(&String::from_utf8_lossy(&output.stdout)).unwrap_or_default()
+}
+
+#[derive(Debug, Deserialize)]
+struct ProcessInfoResult {
+    process_info: ProcessInfo,
+}
+
+#[derive(Debug, Deserialize)]
+struct ProcessInfo {
+    #[serde(default)]
+    foreground_processes: Vec<ForegroundProcess>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ForegroundProcess {
+    #[serde(default)]
+    argv: Vec<String>,
+}
+
+pub fn parse_foreground_argv(json: &str) -> Result<Vec<Vec<String>>> {
+    parse_result::<ProcessInfoResult>(json, "pane process-info").map(|r| {
+        r.process_info
+            .foreground_processes
+            .into_iter()
+            .map(|p| p.argv)
+            .collect()
+    })
+}
+
 /// Directories known to `zoxide`, most-frecent first, or an empty list when
 /// zoxide is not installed/usable. Shells out to `zoxide query -l`.
 pub fn zoxide_dirs() -> Vec<String> {
@@ -179,6 +219,15 @@ pub struct Pane {
     pub focused: bool,
     #[serde(default)]
     pub cwd: Option<String>,
+    #[serde(default)]
+    pub agent_session: Option<AgentSession>,
+}
+
+/// The agent's own session handle (claude reports its session uuid here).
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct AgentSession {
+    #[serde(default)]
+    pub value: Option<String>,
 }
 
 impl Pane {
@@ -503,6 +552,22 @@ mod tests {
         // Stripped title is empty -> display_title falls back to raw title.
         assert_eq!(panes[1].display_title(), "title");
         assert_eq!(panes[0].display_title(), "nvim weekly-report.md");
+    }
+
+    #[test]
+    fn parses_agent_session_and_process_argv() {
+        let panes = parse_panes(PANE_JSON).unwrap();
+        assert_eq!(panes[0].agent_session, None);
+        assert_eq!(
+            panes[1].agent_session.as_ref().and_then(|s| s.value.as_deref()),
+            Some("abc")
+        );
+
+        let json = r#"{"id":"cli:pane:process_info","result":{"process_info":{"foreground_process_group_id":24597,"foreground_processes":[{"argv":["kiro-cli","chat","--agent-engine=v3","--resume-id","sess_x"],"argv0":"kiro-cli","cmdline":"kiro-cli chat --agent-engine=v3 --resume-id sess_x","cwd":"/x","name":"kiro-cli","pid":24597}],"pane_id":"w41:p1","shell_pid":6106},"type":"pane_process_info"}}"#;
+        assert_eq!(
+            parse_foreground_argv(json).unwrap(),
+            vec![vec!["kiro-cli", "chat", "--agent-engine=v3", "--resume-id", "sess_x"]]
+        );
     }
 
     #[test]

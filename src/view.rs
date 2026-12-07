@@ -75,6 +75,8 @@ pub struct Row {
     pub agent_status: Option<String>,
     /// Agent kind badge for pane rows (e.g. `claude`).
     pub agent: Option<String>,
+    /// Model shown after the agent badge (e.g. `claude-opus-5-5`).
+    pub model: Option<String>,
     /// True when this node is the focused workspace.
     pub focused: bool,
     /// True when this row is the last child under its parent (for tree glyphs).
@@ -559,6 +561,7 @@ impl TreeView {
                 expanded: !w_collapsed,
                 agent_status: w.agent_status.clone(),
                 agent: None,
+                model: None,
                 focused: w.focused,
                 is_last: w_is_last,
                 ancestors_last: vec![],
@@ -583,6 +586,7 @@ impl TreeView {
                     expanded: !t_collapsed,
                     agent_status: t.agent_status.clone(),
                     agent: None,
+                    model: None,
                     focused: false,
                     is_last: t_is_last,
                     ancestors_last: vec![w_is_last],
@@ -605,6 +609,7 @@ impl TreeView {
                         expanded: false,
                         agent_status: p.agent_status.clone(),
                         agent: p.agent.clone(),
+                        model: p.model.clone(),
                         focused: false,
                         is_last: pi + 1 == pane_count,
                         ancestors_last: vec![w_is_last, t_is_last],
@@ -680,6 +685,7 @@ mod tests {
             agent_status: None,
             focused: false,
             cwd: None,
+            agent_session: None,
         }]
     }
 
@@ -726,6 +732,7 @@ mod tests {
                 agent_status: None,
                 focused: false,
                 cwd: None,
+                agent_session: None,
             },
             Pane {
                 pane_id: "w1:p2".into(),
@@ -738,6 +745,7 @@ mod tests {
                 agent_status: None,
                 focused: false,
                 cwd: None,
+                agent_session: None,
             },
         ];
         Tree::build(ws, tabs, panes, None)
@@ -996,6 +1004,7 @@ mod tests {
             agent_status: None,
             focused: false,
             cwd: None,
+            agent_session: None,
         }];
         view.set_tree(Tree::build(ws, tabs, panes, None));
         let len = view.rows().len();

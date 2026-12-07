@@ -312,7 +312,10 @@ fn row_line(row: &Row, selected: bool, width: usize, tick: usize) -> Line<'stati
         .iter()
         .map(|s| unicode_width::UnicodeWidthStr::width(s.content.as_ref()))
         .sum();
-    let agent_badge = row.agent.as_deref().map(|a| format!("  {a}"));
+    let agent_badge = row.agent.as_deref().map(|a| match row.model.as_deref() {
+        Some(m) => format!("  {a} {}", crate::agent_model::short_model(m)),
+        None => format!("  {a}"),
+    });
     let badge_w = agent_badge
         .as_deref()
         .map(unicode_width::UnicodeWidthStr::width)
